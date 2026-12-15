@@ -32,24 +32,30 @@
     <label class="field">
       <span>Claude model</span>
       <select id="modelSelect">
-        <option value="claude-opus-5">Claude Opus 5 (best)</option>
-        <option value="claude-sonnet-5">Claude Sonnet 5</option>
-        <option value="claude-haiku-4-5">Claude Haiku 4.5 (fastest/cheapest)</option>
+        <option value="claude-opus-5-5">Claude Opus 5.5</option>
+        <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
       </select>
     </label>
     <label class="field">
-      <span>OpenAI API key (voice &mdash; optional)</span>
+      <span>OpenAI API key (mic and OpenAI voices, optional)</span>
       <input type="password" id="openaiKey" placeholder="sk-..." autocomplete="off" />
+    </label>
+    <label class="field">
+      <span>ElevenLabs API key (creator’s voice, optional)</span>
+      <input type="password" id="elevenLabsKey" placeholder="Paste a key to select the creator’s voice" autocomplete="off" />
     </label>
     <div class="field-pair">
       <label class="field">
         <span>Voice</span>
         <select id="voiceSelect">
-          <option value="alloy">Alloy</option>
-          <option value="coral">Coral</option>
-          <option value="echo">Echo</option>
-          <option value="nova">Nova</option>
-          <option value="onyx">Onyx</option>
+          <optgroup label="OpenAI">
+            <option value="alloy">Alloy</option>
+            <option value="coral">Coral</option>
+            <option value="echo">Echo</option>
+            <option value="nova">Nova</option>
+            <option value="onyx">Onyx</option>
+          </optgroup>
+          <option value="creator">Creator (ElevenLabs)</option>
         </select>
       </label>
       <label class="check">
@@ -61,7 +67,7 @@
       <button id="saveSettings" class="btn primary">Save</button>
       <span id="settingsStatus" class="settings-status"></span>
     </div>
-    <p class="settings-note">Keys are stored locally in this browser profile (chrome.storage.local) and sent only to api.anthropic.com, serpapi.com, and api.openai.com.</p>
+    <p class="settings-note">Keys are saved in this Chrome profile and sent only to their respective providers. For playback, the selected voice provider receives the text to read aloud.</p>
   </section>
 
   <!-- Search -->
@@ -95,6 +101,7 @@
 
   <!-- AI summary -->
   <div id="summaryBox" class="summary-box hidden"></div>
+  <div id="speechNotice" class="notice-bar hidden" role="status"></div>
 
   <!-- Price insights -->
   <div id="insightsBar" class="insights-bar hidden"></div>

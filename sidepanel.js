@@ -10,11 +10,16 @@ function bookingUrl() {
 
 // ---------- Settings ----------
 
+const OPUS = "claude-opus-5-5";
+const SONNET = "claude-sonnet-5-5";
+const CREATOR_VOICE_ID = "G3qIj1Lb0GkRqMWsPD2C";
+
 const DEFAULTS = {
   anthropicKey: "",
   serpapiKey: "",
-  model: "claude-opus-5",
+  model: OPUS,
   openaiKey: "",
+  elevenLabsKey: "",
   ttsVoice: "alloy",
   speakResults: true,
 };
@@ -25,24 +30,45 @@ const $ = (id) => document.getElementById(id);
 async function loadSettings() {
   const stored = await chrome.storage.local.get(DEFAULTS);
   settings = { ...DEFAULTS, ...stored };
+  // Keep existing Opus users on Opus. Move other retired choices to Sonnet.
+  if (stored.model !== OPUS && stored.model !== SONNET) {
+    settings.model = stored.model === "claude-opus-5" ? OPUS : SONNET;
+    await chrome.storage.local.set({ model: settings.model });
+  }
   $("anthropicKey").value = settings.anthropicKey;
   $("serpapiKey").value = settings.serpapiKey;
   $("modelSelect").value = settings.model;
   $("openaiKey").value = settings.openaiKey;
+  $("elevenLabsKey").value = settings.elevenLabsKey;
   $("voiceSelect").value = settings.ttsVoice;
   $("speakResults").checked = settings.speakResults;
 }
 
 async function saveSettings() {
-  settings = {
+  const next = {
     anthropicKey: $("anthropicKey").value.trim(),
     serpapiKey: $("serpapiKey").value.trim(),
     model: $("modelSelect").value,
     openaiKey: $("openaiKey").value.trim(),
+    elevenLabsKey: $("elevenLabsKey").value.trim(),
     ttsVoice: $("voiceSelect").value,
     speakResults: $("speakResults").checked,
   };
-  await chrome.storage.local.set(settings);
+  // With no voice keys, the default OpenAI selection still allows text-only use.
+  const creator = next.ttsVoice === "creator";
+  const missingKey = creator ? !next.elevenLabsKey : next.elevenLabsKey && !next.openaiKey;
+  if (next.speakResults && missingKey) {
+    const field = $(creator ? "elevenLabsKey" : "openaiKey");
+    field.setCustomValidity(creator
+      ? "Enter an ElevenLabs key for the creator’s voice."
+      : "Enter an OpenAI key or choose Creator (ElevenLabs).");
+    field.reportValidity();
+    field.setCustomValidity("");
+    return;
+  }
+  stopAudio();
+  await chrome.storage.local.set(next);
+  settings = next;
   const status = $("settingsStatus");
   status.textContent = "Saved";
   setTimeout(() => (status.textContent = ""), 2000);
@@ -92,12 +118,9 @@ async function callClaude({ system, messages, schema, maxTokens }) {
     max_tokens: maxTokens,
     system: [{ type: "text", text: system }],
     messages,
+    output_config: { effort: "low" },
   };
-  const outputConfig = {};
-  // Haiku 4.5 doesn't support the effort parameter; Opus/Sonnet 5 do.
-  if (!settings.model.includes("haiku")) outputConfig.effort = "low";
-  if (schema) outputConfig.format = { type: "json_schema", schema };
-  if (Object.keys(outputConfig).length) body.output_config = outputConfig;
+  if (schema) body.output_config.format = { type: "json_schema", schema };
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -219,7 +242,7 @@ async function summarizeResults(parsed, flights, priceInsights, context) {
   });
 }
 
-// ---------- Voice (OpenAI chained pipeline: STT -> search -> TTS) ----------
+// ---------- Voice (OpenAI transcription, OpenAI or ElevenLabs playback) ----------
 
 let mediaRecorder = null;
 let mediaStream = null;
@@ -227,6 +250,7 @@ let audioChunks = [];
 let isRecording = false;
 let discardRecording = false;
 let currentAudio = null;
+let speechRequest = null;
 
 function setRecordingUI(on) {
   isRecording = on;
@@ -321,39 +345,59 @@ async function transcribeAudio(blob) {
 }
 
 function stopAudio() {
+  speechRequest?.abort();
+  speechRequest = null;
+  $("speechNotice").classList.add("hidden");
   if (currentAudio) {
+    currentAudio.onended = null;
     currentAudio.pause();
+    URL.revokeObjectURL(currentAudio.src);
     currentAudio = null;
   }
 }
 
 async function speak(text) {
-  if (!settings.openaiKey || !settings.speakResults || !text) return;
+  if (!settings.speakResults || !text) return;
+  const creator = settings.ttsVoice === "creator";
+  const key = creator ? settings.elevenLabsKey : settings.openaiKey;
+  if (!key) return;
+
+  stopAudio();
+  speechRequest = new AbortController();
+  const { signal } = speechRequest;
+  const provider = creator ? "ElevenLabs" : "OpenAI";
+  const url = creator
+    ? `https://api.elevenlabs.io/v1/text-to-speech/${CREATOR_VOICE_ID}?output_format=mp3_44100_128`
+    : "https://api.openai.com/v1/audio/speech";
+  const auth = creator ? { "xi-api-key": key } : { Authorization: `Bearer ${key}` };
+  const body = creator
+    ? { text, model_id: "eleven_multilingual_v2" }
+    : { input: text, model: "gpt-4o-mini-tts", voice: settings.ttsVoice, response_format: "mp3" };
+
+  let failure = `Couldn’t reach ${provider} for voice playback. Try again later.`;
   try {
-    const res = await fetch("https://api.openai.com/v1/audio/speech", {
+    const res = await fetch(url, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${settings.openaiKey}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini-tts",
-        voice: settings.ttsVoice,
-        input: text,
-        response_format: "mp3",
-      }),
+      headers: { ...auth, "content-type": "application/json" },
+      body: JSON.stringify(body),
+      redirect: "error",
+      signal,
     });
     if (!res.ok) {
-      const d = await res.json().catch(() => null);
-      console.warn("TTS failed:", d?.error?.message || res.status);
-      return;
+      failure = `${provider} couldn’t generate speech (${res.status}). Check your API key and access to the selected voice.`;
+      throw new Error(failure);
     }
     const blob = await res.blob();
-    stopAudio();
+    if (signal.aborted) return;
+    failure = "Chrome couldn’t play the audio. Check your playback settings.";
     currentAudio = new Audio(URL.createObjectURL(blob));
-    currentAudio.play().catch((e) => console.warn("Audio playback blocked:", e));
-  } catch (e) {
-    console.warn("TTS failed:", e);
+    currentAudio.onended = stopAudio;
+    await currentAudio.play();
+  } catch {
+    if (signal.aborted) return;
+    stopAudio();
+    $("speechNotice").textContent = failure;
+    $("speechNotice").classList.remove("hidden");
   }
 }
 
@@ -1049,6 +1093,11 @@ function init() {
   });
 
   $("settingsBtn").addEventListener("click", () => $("settingsPanel").classList.toggle("hidden"));
+  $("elevenLabsKey").addEventListener("input", (event) => {
+    const voice = $("voiceSelect");
+    if (event.target.value.trim()) voice.value = "creator";
+    else if (voice.value === "creator") voice.value = DEFAULTS.ttsVoice;
+  });
   $("saveSettings").addEventListener("click", saveSettings);
   $("searchBtn").addEventListener("click", runSearch);
   $("micBtn").addEventListener("click", toggleRecording);

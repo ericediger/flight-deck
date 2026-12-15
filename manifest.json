@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Flight Deck",
-  "version": "1.4.2",
-  "description": "Quick natural-language and voice flight lookups on Delta, United, and American — Google Flights data via SerpApi, parsed and summarized by Claude, voice by OpenAI.",
+  "version": "1.5.0",
+  "description": "Find Delta, United, and American flights with Claude and SerpApi. Hear recommendations from OpenAI or ElevenLabs.",
   "permissions": ["storage", "sidePanel"],
   "host_permissions": [
     "https://serpapi.com/*",
     "https://api.anthropic.com/*",
-    "https://api.openai.com/*"
+    "https://api.openai.com/*",
+    "https://api.elevenlabs.io/*"
   ],
   "background": {
     "service_worker": "background.js"

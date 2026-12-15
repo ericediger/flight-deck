@@ -12,8 +12,9 @@
           _data: {
             anthropicKey: "sk-ant-DEV-FAKE",
             serpapiKey: "serpapi-DEV-FAKE",
-            model: "claude-opus-5",
+            model: "claude-opus-5-5",
             openaiKey: "sk-openai-DEV-FAKE",
+            elevenLabsKey: "",
             ttsVoice: "alloy",
             speakResults: true,
           },
@@ -181,7 +182,7 @@
         return new Response(JSON.stringify({ text: "SLC to Austin next Friday, back Sunday evening" }),
           { status: 200, headers: { "content-type": "application/json" } });
       }
-      if (u.includes("api.openai.com/v1/audio/speech")) {
+      if (u.includes("api.openai.com/v1/audio/speech") || u.startsWith("https://api.elevenlabs.io/v1/text-to-speech/")) {
         await delay(300);
         return new Response(silentWav(), { status: 200, headers: { "content-type": "audio/wav" } });
       }
