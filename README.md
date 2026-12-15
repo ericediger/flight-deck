@@ -15,9 +15,10 @@ If details are missing it asks one question and keeps the conversation context (
 
 ## Install (unpacked extension)
 
-1. Open `chrome://extensions`, enable **Developer mode**
-2. **Load unpacked** → select this folder
-3. Open the side panel from the toolbar icon, click the gear (⚙), add keys:
+1. [Download Flight Deck (ZIP)](https://github.com/ericediger/flight-deck/archive/refs/heads/main.zip) and unzip it. Keep the extracted folder in place while you use the extension.
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Click **Load unpacked** and select the extracted `flight-deck-main` folder containing `manifest.json`.
+4. Open Flight Deck from the Chrome toolbar and click the gear (⚙) to enter your API keys.
    - **Anthropic API key** (parsing + recommendations)
    - **SerpApi key** (flight data; free plan is 250 searches/month)
    - **OpenAI API key** *(optional — enables the mic and spoken results)*
@@ -25,5 +26,7 @@ If details are missing it asks one question and keeps the conversation context (
 Keys stay in `chrome.storage.local` and are sent only to the three APIs above. First mic use opens a one-time permission tab (side panels can't show the mic prompt).
 
 ## Development
+
+Clone the repository to get the development files. The ZIP contains only the extension and its license.
 
 `dev/dev.html` runs the real UI against stubbed storage/mic and mocked API responses — serve the folder (`python3 -m http.server`) and open `/dev/dev.html`.
