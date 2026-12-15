@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Flight Deck",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Find Delta, United, and American flights with Claude and SerpApi. Hear recommendations from OpenAI or ElevenLabs.",
   "permissions": ["storage", "sidePanel"],
   "host_permissions": [
