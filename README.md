@@ -1,17 +1,17 @@
 # Flight Deck
 
+Search for flights by typing or speaking in a Chrome side panel. Flight Deck starts with Delta, United, and American, shows fares from Google Flights via SerpApi, and uses Claude to recommend an option.
+
+**[Read the architecture guide](docs/architecture.md)** · **[Watch the 2-minute explainer](https://ericediger.github.io/flight-deck/media/flight-deck-explainer.mp4)**
+
 [![Watch the two-minute explainer video](media/explainer-poster.jpg)](https://ericediger.github.io/flight-deck/media/flight-deck-explainer.mp4)
 
-**[▶ Watch the 2-minute explainer](https://ericediger.github.io/flight-deck/media/flight-deck-explainer.mp4)**
+## Try a search
 
-A Chrome side-panel extension for quick natural-language and **voice** flight lookups on **Delta, United, and American**. Type or speak a request — Claude parses it, SerpApi's Google Flights engine returns real fares, and a short conversational recommendation (spoken aloud if you like) sits on top.
+- **“SLC to Austin next Friday, back Sunday evening.”** Pick an outbound and a return to see the total. **Book This Trip** opens Google Flights, where you can confirm the itinerary and fare.
+- **“Are there daily nonstop flights from Philadelphia to Athens?”** Flight Deck checks a few dates and summarizes what it finds. Expand **Days checked** to see the samples.
 
-Ask two kinds of questions:
-
-- **Booking** — "SLC to Austin next Friday, back Sunday evening": pick an outbound, pick a return, and your selections pin to a trip summary. **Book This Trip** opens the same search on Google Flights.
-- **Exploring** — "Are there daily nonstop flights from Philadelphia to Athens?": samples a few representative days and answers conversationally, with the sampled days behind a toggle.
-
-If details are missing it asks one question and keeps the conversation context (typed or spoken). The ↺ button starts fresh.
+If details are missing, answer the follow-up by typing or speaking. Use ↺ to start a fresh conversation.
 
 ## Install (unpacked extension)
 
@@ -20,7 +20,7 @@ If details are missing it asks one question and keeps the conversation context (
 3. Click **Load unpacked** and select the extracted `flight-deck-main` folder containing `manifest.json`.
 4. Open Flight Deck from the Chrome toolbar and click the gear (⚙) to enter your API keys.
    - **Anthropic API key** for Claude Opus 5.5 (default) or Claude Sonnet 5.5
-   - **SerpApi key** (flight data; free plan is 250 searches/month)
+   - **SerpApi key** for Google Flights data
 5. Click **Save**. You can now type a flight search.
 
 ### Optional voice settings
@@ -32,8 +32,10 @@ To hear follow-up questions and recommendations, check **Speak results aloud** a
 
 Flight Deck stores keys in `chrome.storage.local` and sends each key only to its provider. OpenAI transcribes microphone recordings. The selected voice provider receives the text to read aloud.
 
-## Development
+## Preview without API keys
 
-Clone the repository to get the development files. The ZIP contains only the extension and its license.
+Clone the repository for the source, documentation and tests. The download ZIP contains only the extension and its license.
 
-`dev/dev.html` runs the real UI against stubbed storage/mic and mocked API responses — serve the folder (`python3 -m http.server`) and open `/dev/dev.html`.
+Run `python3 -m http.server --bind 127.0.0.1` from the repository root and open [the dev page](http://127.0.0.1:8000/dev/dev.html). It loads the real panel with simulated storage, microphone and API responses. Try the Austin example above to step through a round trip.
+
+To run the [module tests](dev/sidepanel.test.mjs) with Node.js, use `node --test dev/*.test.mjs`. They use built-in Node tools and simulated responses, so you can run them without Chrome or API keys.
