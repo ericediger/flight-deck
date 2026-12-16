@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <title>Flight Deck — dev harness</title>
-  <link rel="stylesheet" href="../sidepanel.css" />
+  <link rel="stylesheet" href="../src/sidepanel.css" />
   <script>
     // ---- Dev harness: stub chrome.storage + mock network calls ----
     window.chrome = {
@@ -223,21 +223,14 @@
 </head>
 <body>
   <div id="mount"></div>
-  <script>
-    // Load the real sidepanel markup, then the real logic.
-    realFetch("../sidepanel.html", { cache: "no-store" })
-      .then((r) => r.text())
-      .then((html) => {
-        const doc = new DOMParser().parseFromString(html, "text/html");
-        document.getElementById("mount").replaceWith(...doc.body.children);
-        // Strip the script tag that came with the body (we load it ourselves).
-        document.querySelectorAll("script[src='sidepanel.js']").forEach((s) => s.remove());
-        // Fix root-relative asset paths for the /dev/ context.
-        document.querySelectorAll("img[src^='icons/']").forEach((img) => (img.src = "../" + img.getAttribute("src")));
-        const s = document.createElement("script");
-        s.src = "../sidepanel.js";
-        document.body.appendChild(s);
-      });
+  <script type="module">
+    // Mount the panel before importing the same entry point that Chrome runs.
+    const response = await realFetch("../src/sidepanel.html", { cache: "no-store" });
+    const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+    doc.querySelectorAll("script").forEach((s) => s.remove());
+    doc.querySelectorAll("img[src^='icons/']").forEach((img) => img.setAttribute("src", "../src/" + img.getAttribute("src")));
+    document.getElementById("mount").replaceWith(...doc.body.children);
+    await import("../src/sidepanel.js");
   </script>
 </body>
 </html>

@@ -1,19 +1,7 @@
 // Run with node --test dev/speech.test.mjs. No network or API keys needed.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
-import { runInNewContext } from "node:vm";
-
-// The extension initializes its settings and buttons when the script loads.
-const panel = {
-  chrome: { storage: { local: { get: async defaults => defaults } } },
-  document: {
-    getElementById: () => ({ addEventListener() {}, classList: { remove() {} } }),
-    querySelectorAll: () => [],
-  },
-};
-runInNewContext(readFileSync(new URL("../sidepanel.js", import.meta.url), "utf8"), panel);
-const format = panel.formatCreatorSpeech;
+import { formatCreatorSpeech as format } from "../src/voice.js";
 
 test("fares and both ends of price ranges", () => {
   assert.equal(format("$1,245"), "one thousand two hundred forty-five dollars");

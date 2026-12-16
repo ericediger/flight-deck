@@ -1,15 +1,6 @@
-# GitHub's Download ZIP should contain just the extension and its license.
-# Add new runtime files here when the extension starts using them.
-*                  export-ignore
-/LICENSE           -export-ignore
-/manifest.json     -export-ignore
-/background.js     -export-ignore
-/sidepanel.html    -export-ignore
-/sidepanel.css     -export-ignore
-/sidepanel.js      -export-ignore
-/permission.html   -export-ignore
-/permission.js     -export-ignore
-/icons             -export-ignore
-/icons/icon16.png  -export-ignore
-/icons/icon48.png  -export-ignore
-/icons/icon128.png -export-ignore
+# GitHub's Download ZIP contains the extension and its license.
+*               export-ignore
+/LICENSE        -export-ignore
+/manifest.json  -export-ignore
+/src            -export-ignore
+/src/**         -export-ignore
